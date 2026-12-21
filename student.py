@@ -18,6 +18,8 @@ class Switch:
         self.finish = {}
         self.invalid = set()
         self.deadlines = []
+        self.work = defaultdict(float)  # 每个节点已承诺的服务秒数，按当时容量归一化
+        self.has_dependencies = False
         self.cursor = 0
         self.rng = random.Random(42)
 
@@ -50,12 +52,20 @@ class Switch:
             self.success.add(key)
         out.append([op, key])
 
-    @staticmethod
-    def _custom(pool, remaining):
-        # 过滤恰好在截止时刻完成的节点。量纲分别以秒、费用单位、满载比例计。
+    def _custom(self, pool, remaining, task):
+        # 已观察到协作时，尽快处理可能解锁多个后继的无前驱任务。
+        root = self.has_dependencies and not task.get("deps")
+        urgency = 1 + (24 / remaining) ** 3
+
         def rank(a):
-            return (a["delay"] + 0.45 * a["cost"] + 2 * a["busy"] / a["capacity"],
-                    a["id"])
+            d, price, cap = a["delay"], a["cost"], a["capacity"]
+            load = a["busy"] / cap
+            if root:
+                return d + 0.45 * price + 2 * load, a["id"]
+            # 累计工作量中计入部分新任务，避免空闲但极慢的节点过早胜出。
+            projected = self.work[a["id"]] + 0.45 * d / cap
+            factor = 1 + 0.1 * max(0, price - 3) + 0.025 * d
+            return projected * factor + urgency * d + 1.5 * price + 2 * load, a["id"]
 
         return min((a for a in pool if a["delay"] < remaining), key=rank, default=None)
 
@@ -76,11 +86,12 @@ class Switch:
                 full.add(group)
                 continue
             if mode == "custom":
-                node = self._custom(free, task["deadline"] - now)
+                node = self._custom(free, task["deadline"] - now, task)
                 if node is None:
                     continue  # 仍有可能注册更快的节点
             else:
                 node = choose(free, mode, self.cursor, self.rng)
+            self.work[node["id"]] += node["delay"] / node["capacity"]
             self.cursor += 1
             node["busy"] += 1
             del self.waiting[key]
@@ -123,6 +134,8 @@ class Switch:
                 elif not self._matches(t):
                     out.append(["reject", k])
                 else:
+                    if t.get("deps"):
+                        self.has_dependencies = True
                     self.live[k] = t
                     self.waiting[k] = None
                     heapq.heappush(self.deadlines, (t["deadline"], len(self.seen), k))

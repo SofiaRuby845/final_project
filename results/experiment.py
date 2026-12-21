@@ -40,8 +40,10 @@ def trial(events, mode, point, writer):
     rows = {}
     prices = {}
     switch = Switch()
+    peak = 0
 
     def send(e):
+        nonlocal peak
         if e["type"] == "reset":
             return []
         if e["type"] == "register":
@@ -51,6 +53,7 @@ def trial(events, mode, point, writer):
             t = e["task"]
             rows[t["id"]] = dict(arrival=e["time"], path=[], paid=0)
         actions = switch.step(e)
+        peak = max(peak, len(switch.waiting))
         for op, k, *rest in actions:
             r = rows[k]
             if op == "start":
@@ -72,7 +75,14 @@ def trial(events, mode, point, writer):
     n = len(times)
     assert math.isclose(m["rate"], n / N)
     assert (math.isclose(m["cost"], paid / n) if n else m["cost"] is None)
-    return dict(success=n, paid=paid, mean_seconds=sum(times)/n if n else None, **m)
+    retries = [r for r in rows.values() if len(r["path"]) > 1]
+    rescued = sum(r["outcome"] == "result" for r in retries)
+    # 从总派发费减去每个成功任务最后一次执行的费用，剩余为中断、失败的费用。
+    useful = sum(prices[r["path"][-1].split("@")[0]] for r in rows.values()
+                 if r["outcome"] == "result")
+    return dict(success=n, paid=paid, mean_seconds=sum(times)/n if n else None,
+                peak_queue=peak, retried=len(retries), rescued=rescued,
+                useful_paid=useful, lost_paid=paid-useful, **m)
 
 
 def main():

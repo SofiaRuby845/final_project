@@ -50,10 +50,16 @@ for axis, xlab in [("rate","到达率（请求/秒）"),("nodes","在线节点�
     plt.close(fig)
 
 fig, ax = canvas()
-values = [float(r["cost"] or "nan") for r in rows if r["point"]=="rate-6"]
-bars = ax.bar(modes, values, width=.53, color=colors)
-ax.bar_label(bars, labels=[f"{v:.3f}" if math.isfinite(v) else "无数据" for v in values], padding=5)
-ax.set_ylim(0, max([v for v in values if math.isfinite(v)] or [1])*1.22)
+sub = [r for r in rows if r["point"]=="failure-60"]
+values = [float(r["cost"] or "nan") for r in sub]
+useful = [int(r["useful_paid"])/int(r["success"]) if int(r["success"]) else math.nan for r in sub]
+loss = [v-u for v,u in zip(values,useful)]
+ax.bar(modes, useful, width=.54, color="#305882", label="成功任务末次执行")
+bars = ax.bar(modes, loss, width=.54, bottom=useful, color="#dc8825", hatch="//",
+              edgecolor="#a25408", linewidth=.5, label="中断及失败尝试")
+ax.bar_label(bars, labels=[f"{v:.3f}" if math.isfinite(v) else "无数据" for v in values], padding=4)
+ax.legend(loc="lower center", bbox_to_anchor=(.5,1), ncol=2, frameon=False)
+ax.set_ylim(0, max([v for v in values if math.isfinite(v)] or [1])*1.16)
 ax.set_ylabel("单位成功成本（费用单位/项）")
 ax.set_xlabel("调度策略")
 fig.savefig(root/"cost.png", dpi=240)

@@ -30,6 +30,7 @@ with (base/"summary.csv").open(encoding="utf8") as f:
         rows = logs.pop((r["point"], r["mode"]))
         assert rows.keys()==tasks.keys()
         cost, times = 0, []
+        retried = rescued = useful = 0
         for k, row in rows.items():
             request = tasks[k]
             task = request["task"]
@@ -43,16 +44,21 @@ with (base/"summary.csv").open(encoding="utf8") as f:
                 assert task["skill"] in nodes[node]["skills"]
                 paid += nodes[node]["cost"]
                 finish = stamp + nodes[node]["delay"]
+            retried += "|" in row["starts"]
             assert paid == int(row["paid"])
             cost += paid
             if row["outcome"]=="result":
                 assert end == finish and end < task["deadline"]
                 times.append(end-arrival)
+                useful += nodes[node]["cost"]
+                rescued += "|" in row["starts"]
             elif row["outcome"]=="expire":
                 assert end == task["deadline"]
             else:
                 assert row["outcome"]=="reject"
         n = len(times)
+        assert retried == int(r["retried"]) and rescued == int(r["rescued"])
+        assert useful == int(r["useful_paid"]) and cost-useful == int(r["lost_paid"])
         assert cost==int(r["paid"]) and n==int(r["success"])
         assert math.isclose(n/len(tasks),float(r["rate"]))
         if n:
@@ -62,4 +68,4 @@ with (base/"summary.csv").open(encoding="utf8") as f:
             assert not r["cost"] and not r["mean_seconds"]
         count += len(tasks)
 assert not logs and count == 45600
-print("PASS:", len(inputs), "inputs,", count, "records, per-start charges, finish times, rate, mean seconds, cost")
+print("PASS:", len(inputs), "inputs,", count, "records, per-start charges, finish times, retries, successful retries, wasted fees, rate, mean seconds, cost")
