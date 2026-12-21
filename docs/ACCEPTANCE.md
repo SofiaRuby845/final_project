@@ -25,7 +25,7 @@ Python 3.12.14，Windows。教师原版 7bb6e88，规格 57504e4，测试初版 
 
 ## 课件核对与新版复测
 
-保留 red.txt 与 green.txt 的原版记录。新测试、对照和图表均在本地完成，提交编号见本页版本记录。以 compare.txt 中的完整源码摘要核验版本。
+保留 red.txt 与 green.txt 的原版记录。新测试、对照和图表均在本地完成，新版代码及全部复核材料对应提交 3b74e71。以 compare.txt 中的完整源码摘要核验版本。
 
 |检查|实际结果|命令及证据|
 |---|---|---|
@@ -36,3 +36,9 @@ Python 3.12.14，Windows。教师原版 7bb6e88，规格 57504e4，测试初版 
 |故障计费|60% 下线时 custom 重派成功 18 项，额外费用 58|python results/check.py，audit.txt、results/summary.csv 和 tasks.csv|
 
 公开附件不附手写签名，签名页按课程要求另行提交。
+
+## 交付版本
+
+[课程 PR #12](https://github.com/jwentong/final_project/pull/12) 对应个人仓库 my-switch 分支。新版受测代码和实验记录见 [3b74e71](https://github.com/SofiaRuby845/final_project/commit/3b74e71cbe6d8c26857893264e17652dcc8ce38e)。后续仅补充报告链接和版本记录，未修改 student.py。公开分支使用 GitHub 隐私邮箱，文中引用该分支的提交编号。
+
+[教师仓库公开评测回执](https://github.com/jwentong/final_project/pull/12#issuecomment-7901343038) 对应 3b74e71c，公开测试通过 30/30，基础功能 50.00/50。
